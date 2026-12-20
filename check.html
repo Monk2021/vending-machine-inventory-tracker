@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vending Machine Inventory Tracker · Update check</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+  :root { --bg: #F5F5F7; --surface: #FFFFFF; --line: #E8E8ED; --ink: #1D1D1F; --ink-3: #6E6E73; --sage: #0071E3; --sage-wash: #E2F5E6; --clay: #C42B1F; --clay-wash: #FFF3F1; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif; letter-spacing: -0.011em; padding: 28px 16px; }
+  main { max-width: 520px; margin: 0 auto; }
+  h1 { font-weight: 700; letter-spacing: -0.03em; font-size: 32px; margin: 0 0 6px; }
+  .card { background: var(--surface); border: 0; box-shadow: 0 4px 18px rgba(0,0,0,.05); border-radius: 22px; padding: 18px 20px; margin: 18px 0; }
+  .row { display: flex; justify-content: space-between; gap: 12px; padding: 6px 0; }
+  .row b { font-weight: 600; }
+  .ok { background: var(--sage-wash); color: #1D7A36; border-radius: 12px; padding: 12px 14px; }
+  .bad { background: var(--clay-wash); color: var(--clay); border-radius: 12px; padding: 12px 14px; }
+  button, a.btn { display: block; width: 100%; text-align: center; border: 0; border-radius: 999px; padding: 14px 18px; font: inherit; font-weight: 600; background: var(--sage); color: #fff; cursor: pointer; text-decoration: none; margin-top: 10px; }
+  a.btn.quiet { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); }
+  small { color: var(--ink-3); }
+</style>
+</head>
+<body>
+<main>
+  <h1>Update check</h1>
+  <small>This page never touches your products, sales or other data.</small>
+  <div class="card">
+    <div class="row"><span>Version on the website</span><b id="live">checking…</b></div>
+    <div class="row"><span>Version this device last opened</span><b id="mine">…</b></div>
+    <div id="verdict" style="margin-top:10px"></div>
+  </div>
+  <button id="fix">Update this device now</button>
+  <a class="btn quiet" href="./index.html#/settings">Open the app</a>
+  <p><small id="note"></small></p>
+</main>
+<script>
+(async () => {
+  const live = document.getElementById('live'), mine = document.getElementById('mine'), verdict = document.getElementById('verdict');
+  let seen = null; try { seen = JSON.parse(localStorage.getItem('vr.ui.seenVersion')); } catch (e) {}
+  mine.textContent = seen || 'older than 1.6';
+  try {
+    const r = await fetch('version.txt?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error(r.status);
+    const v = (await r.text()).trim(); live.textContent = v;
+    verdict.innerHTML = v === seen
+      ? '<div class="ok">This device is up to date.</div>'
+      : '<div class="ok">The website has version ' + v + '. Tap “Update this device now”.</div>';
+  } catch (e) {
+    live.textContent = 'not found';
+    verdict.innerHTML = '<div class="bad">The website doesn’t have the new files at the top level. In Netlify, the uploaded folder must be the one that directly contains <b>index.html</b>, <b>sw.js</b> and <b>version.txt</b> — not a folder that contains another folder.</div>';
+  }
+  document.getElementById('fix').onclick = async () => {
+    const note = document.getElementById('note'); note.textContent = 'Updating…';
+    try {
+      if ('serviceWorker' in navigator) for (const reg of await navigator.serviceWorker.getRegistrations()) await reg.unregister();
+      if (window.caches) for (const k of await caches.keys()) await caches.delete(k);   // only the saved copy of the app — not your data
+    } catch (e) {}
+    location.href = './index.html?fresh=' + Date.now() + '#/settings';
+  };
+})();
+</script>
+</body>
+</html>

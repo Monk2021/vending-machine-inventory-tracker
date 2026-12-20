@@ -1,0 +1,7 @@
+# Never commit keys, backups or business data
+.env
+*.env
+*backup*.json
+*export*.json
+*.local.json
+.DS_Store
